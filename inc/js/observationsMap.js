@@ -241,4 +241,4 @@ window.addEventListener('load', function() {
     };
 
     renderMap();
-});
+});

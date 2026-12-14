@@ -1779,4 +1779,4 @@ function wpadmin_redirect() {
 } 
 
 add_action( 'template_redirect', 'wpadmin_redirect', 10 );
-?>
+?>
