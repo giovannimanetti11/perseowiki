@@ -33,7 +33,7 @@ if (isset($_GET['keywords'])) {
     <main>
         <div class="homepage-hero">
             <div class="search">
-                <input type="search" class="searchBar" placeholder="Cerca in WikiHerbalist..">
+                <input type="search" class="searchBar" placeholder="Cerca in Wikiherbalist..">
                 <div id="clearSearch" style="display: none;">
                     <i class="fas fa-times"></i>
                 </div>

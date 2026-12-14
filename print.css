@@ -170,10 +170,12 @@
   *
   */
 
+  .pubmed-logo span {
+    margin-top: 10px;
+  }
 
-
-  .voice-icon, .post-reading-time, #menu-icon, .reviewed svg, .sinonimi {
-    display: none;
+  .voice-icon, .reviewed_icon, .post-reading-time, #menu-icon, .reviewed svg, .sinonimi, .rc-anchor, #rc-anchor-alert {
+    display: none !important;
   }
 
   .map-container {

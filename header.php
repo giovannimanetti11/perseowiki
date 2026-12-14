@@ -8,6 +8,9 @@
     <meta name="author" content="WikiHerbalist">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 
+    <!--=== TO USE HEADLESS WORDPRESS ONLY ===-->
+    <meta name="robots" content="noindex, nofollow"> 
+
 
 
     <!--=== LINK TAGS ===-->

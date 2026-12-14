@@ -432,6 +432,9 @@ add_action( 'create_category', 'perseowiki_save_category_image', 10, 2 );
         'show_in_rest' => true,
         'supports' => array('title', 'editor', 'author', 'thumbnail', 'excerpt', 'comments', 'custom-fields'),
         'menu_icon' => 'dashicons-welcome-write-blog',
+        'show_in_graphql' => true,
+        'graphql_single_name' => 'blogPost',
+        'graphql_plural_name' => 'blogPosts'
     );
 
     register_post_type('blog', $args);
@@ -503,7 +506,10 @@ add_action( 'init', 'perseowiki_register_blog_categories' );
         'menu_icon' => 'dashicons-book',
         'show_in_rest' => true,
         'supports' => array( 'title', 'editor', 'author', 'thumbnail', 'excerpt', 'trackbacks', 'custom-fields', 'comments', 'revisions', 'page-attributes', 'post-formats' ),
-        'rewrite' => array( 'slug' => 'glossario' )
+        'rewrite' => array( 'slug' => 'glossario' ),
+        'show_in_graphql' => true,
+        'graphql_single_name' => 'glossaryTerm',
+        'graphql_plural_name' => 'glossaryTerms'
     );
 
     register_post_type( 'termine', $args );
@@ -1293,7 +1299,15 @@ function perseowiki_schema_markup_post() {
         $description = get_the_excerpt();
         $datePublished = get_the_date('c');
         $dateModified = get_the_modified_date('c');
-        $author = "Redazione WikiHerbalist";
+        $image = get_the_post_thumbnail_url();
+        $post_id = get_the_ID();
+        $author_id = get_post_meta($post_id, "meta-box-author-dropdown", true);
+        $author = "Redazione di Wikiherbalist";
+
+        if ($author_id) {
+            $author = get_the_title($author_id);
+        }
+
         $image = get_the_post_thumbnail_url();
 
         if (!$title || !$url) {
@@ -1348,7 +1362,7 @@ function perseowiki_schema_markup_post() {
                 'name' => 'Modalità d\'uso',
                 'isAccessibleForFree' => 'True',
                 'cssSelector' => '#section-8',
-            ),            
+            ),
             array(
                 '@type' => 'WebPageElement',
                 'name' => 'Utilizzo tradizionale',
@@ -1373,7 +1387,6 @@ function perseowiki_schema_markup_post() {
                 'isAccessibleForFree' => 'True',
                 'cssSelector' => '#section-12',
             ),
-            
         );
 
         $json_ld = array(
@@ -1391,7 +1404,7 @@ function perseowiki_schema_markup_post() {
             'dateModified' => $dateModified,
             'publisher' => array(
                 '@type' => 'Organization',
-                'name' => 'WikiHerbalist',
+                'name' => 'Wikiherbalist',
                 'logo' => 'https://www.wikiherbalist.com/wp-content/uploads/2023/03/logo.svg'
             ),
             'author' => array(
@@ -1548,24 +1561,222 @@ function save_revision_metabox_data($post_id) {
 }
 add_action('save_post', 'save_revision_metabox_data');
 
-// Register revision CF for GraphQL
-add_action('graphql_register_types', function() {
-    $post_types = get_post_types(['public' => true], 'names');
 
+
+// GRAPHQL
+
+
+// Register custom fields and post types for GraphQL
+add_action('graphql_register_types', function() {
+    // Register custom fields for posts
+    register_graphql_field('Post', 'nomeScientifico', [
+        'type' => 'String',
+        'description' => 'Scientific name of the plant',
+        'resolve' => function($post) {
+            return get_post_meta($post->ID, 'meta-box-nome-scientifico', true);
+        }
+    ]);
+
+    register_graphql_field('Post', 'nomeComune', [
+        'type' => 'String',
+        'description' => 'Common name of the plant',
+        'resolve' => function($post) {
+            return get_post_meta($post->ID, 'meta-box-nome-comune', true);
+        }
+    ]);
+
+    register_graphql_field('Post', 'partiUsate', [
+        'type' => 'String',
+        'description' => 'Parts of the plant used',
+        'resolve' => function($post) {
+            return get_post_meta($post->ID, 'meta-box-parti-usate', true);
+        }
+    ]);
+
+    register_graphql_field('Post', 'costituenti', [
+        'type' => 'String',
+        'description' => 'Constituents of the plant',
+        'resolve' => function($post) {
+            return get_post_meta($post->ID, 'meta-box-costituenti', true);
+        }
+    ]);
+
+    register_graphql_field('Post', 'tossica', [
+        'type' => 'Boolean',
+        'description' => 'Whether the plant is toxic',
+        'resolve' => function($post) {
+            return (bool) get_post_meta($post->ID, '_tossica', true);
+        }
+    ]);
+
+    register_graphql_field('Post', 'interazioniFarmaci', [
+        'type' => 'String',
+        'description' => 'Drug interactions text (EMA or drugs.com)',
+        'resolve' => function($post) {
+            return get_post_meta($post->ID, 'meta-box-interazioni-farmaci', true);
+        }
+    ]);
+
+    register_graphql_field('Post', 'emaMonografiaUrl', [
+        'type' => 'String',
+        'description' => 'URL to EMA Assessment Report PDF',
+        'resolve' => function($post) {
+            return get_post_meta($post->ID, 'meta-box-ema-monografia-url', true);
+        }
+    ]);
+
+    register_graphql_field('Post', 'emaPageUrl', [
+        'type' => 'String',
+        'description' => 'URL to EMA medicine page',
+        'resolve' => function($post) {
+            return get_post_meta($post->ID, 'meta-box-ema-page-url', true);
+        }
+    ]);
+
+    register_graphql_field('Post', 'interazioniSource', [
+        'type' => 'String',
+        'description' => 'Source of interaction data: ema_assessment, ema_monograph, drugscom, none',
+        'resolve' => function($post) {
+            return get_post_meta($post->ID, 'meta-box-interazioni-source', true);
+        }
+    ]);
+
+    register_graphql_field('Post', 'drugscomUrl', [
+        'type' => 'String',
+        'description' => 'URL to drugs.com interaction page',
+        'resolve' => function($post) {
+            return get_post_meta($post->ID, 'meta-box-drugscom-url', true);
+        }
+    ]);
+
+    // Register custom author field for posts, blog posts, and glossary terms
+    $post_types = ['Post', 'BlogPost', 'GlossaryTerm'];
     foreach ($post_types as $post_type) {
-        register_graphql_field($post_type, 'revisionData', [
+        register_graphql_field($post_type, 'authorName', [
             'type' => 'String',
-            'description' => 'Dati delle revisioni per questo tipo di post',
-            'resolve' => function($post, $args, $context, $info) {
-                $revision_data = get_post_meta($post->ID, '_revision_data', true);
-                return $revision_data ? $revision_data : null;
+            'description' => 'Custom author name',
+            'resolve' => function($post) {
+                $author_id = get_post_meta($post->ID, 'meta-box-author-dropdown', true);
+                return $author_id ? get_the_title($author_id) : 'Redazione di Wikiherbalist';
             }
         ]);
     }
+
+    // Register additional images for posts
+    register_graphql_field('Post', 'additionalImages', [
+        'type' => ['list_of' => 'MediaItem'],
+        'description' => 'Additional images for the post',
+        'resolve' => function($post, $args, $context, $info) {
+            $additional_images_raw = get_post_meta($post->ID, 'additional_images', true);
+            $additional_images = !empty($additional_images_raw) ? json_decode($additional_images_raw, true) : [];
+            
+            return array_map(function($attachment_id) use ($context) {
+                return \WPGraphQL\Data\DataSource::resolve_post_object($attachment_id, $context);
+            }, array_filter($additional_images));
+        }
+    ]);
+
+    // Register custom fields for glossary terms
+    register_graphql_field('GlossaryTerm', 'plurale', [
+        'type' => 'String',
+        'description' => 'Plural form of the glossary term',
+        'resolve' => function($post) {
+            return get_post_meta($post->ID, '_perseowiki_plurale', true);
+        }
+    ]);
+
+    // Register custom fields for revisions
+    register_graphql_field('Post', 'revisionData', [
+        'type' => ['list_of' => 'RevisionData'],
+        'description' => 'Revision data for the post',
+        'resolve' => function($post) {
+            $revision_data = get_post_meta($post->ID, '_revision_data', true);
+            return $revision_data ? json_decode($revision_data, true) : [];
+        }
+    ]);
+
+    register_graphql_object_type('RevisionData', [
+        'fields' => [
+            'date' => ['type' => 'String'],
+        ],
+    ]);
+
+    // Register custom post types Members
+    register_graphql_object_type('Member', [
+        'description' => __('Member of the scientific committee', 'your-textdomain'),
+        'fields' => [
+            'id' => ['type' => 'ID'],
+            'databaseId' => ['type' => 'Int'],
+            'title' => ['type' => 'String'],
+            'content' => ['type' => ['list_of' => 'String']],
+            'affiliation' => [
+                'type' => 'String',
+                'description' => __('Affiliation of the member', 'your-textdomain'),
+                'resolve' => function($post) {
+                    return get_post_meta($post->ID, '_affiliation', true);
+                }
+            ],
+            'featuredImage' => [
+                'type' => 'MediaItem',
+                'resolve' => function($post) {
+                    $featured_image_id = get_post_thumbnail_id($post->ID);
+                    return $featured_image_id ? \WPGraphQL\Data\DataSource::resolve_post_object($featured_image_id, ['post_type' => 'attachment']) : null;
+                }
+            ],
+            'memberCategories' => [
+                'type' => ['list_of' => 'MemberCategory'],
+                'resolve' => function($post) {
+                    $terms = wp_get_post_terms($post->ID, 'member_category');
+                    return !is_wp_error($terms) ? $terms : [];
+                }
+            ],
+        ],
+    ]);
+
+    register_graphql_connection([
+        'fromType' => 'RootQuery',
+        'toType' => 'Member',
+        'fromFieldName' => 'members',
+    ]);
 });
 
+add_action('graphql_register_types', function() {
+    register_graphql_field('Member', 'affiliation', [
+        'type' => 'String',
+        'description' => __('Affiliation of the member', 'your-textdomain'),
+        'resolve' => function($post) {
+            return get_post_meta($post->ID, '_affiliation', true);
+        }
+    ]);
+});
 
+add_filter('register_post_type_args', function($args, $post_type) {
+    if ($post_type === 'members') {
+        $args['show_in_graphql'] = true;
+        $args['graphql_single_name'] = 'member';
+        $args['graphql_plural_name'] = 'members';
+    }
+    return $args;
+}, 10, 2);
 
+// Make sure the 'member_category' taxonomy is available in GraphQL
+add_filter('register_taxonomy_args', function($args, $taxonomy) {
+    if ($taxonomy === 'member_category') {
+        $args['show_in_graphql'] = true;
+        $args['graphql_single_name'] = 'memberCategory';
+        $args['graphql_plural_name'] = 'memberCategories';
+    }
+    return $args;
+}, 10, 2);
 
+// Redirect all the website to wp-admin
 
+function wpadmin_redirect() {
+    if ( ! is_admin() ) {
+        wp_safe_redirect( admin_url(), 301 );
+        exit;
+    }
+} 
+
+add_action( 'template_redirect', 'wpadmin_redirect', 10 );
 ?>

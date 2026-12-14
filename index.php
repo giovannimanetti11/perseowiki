@@ -10,7 +10,7 @@ if (isset($_GET['keywords'])) {
     <main>
         <div class="homepage-hero">
             <div class="search">
-                <input type="search" class="searchBar" placeholder="Cerca in WikiHerbalist..">
+                <input type="search" class="searchBar" placeholder="Cerca in Wikiherbalist..">
                 <i class="fas fa-times" id="clearSearch"></i>
                 <i class="fas fa-search" id="iconSearch"></i>
             </div>
